@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body class="login-page">
+  <div class="container">
+    <div class="row">
+      <div class="col align-items-center">
+        <div class="content">
+          <h2>Welcome Back</h2>
+          <p>Login to continue with your account.</p>
+        </div>
+      </div>
+
+      <div class="col align-items-center">
+        <div class="form-wrapper">
+          <form id="loginForm" class="form" novalidate>
+            <h3 class="form-title">Welcome Back</h3>
+            <p class="form-sub">Sign in to continue.</p>
+            <div class="input-group">
+              <i class="bx bxs-user"></i>
+              <input id="loginEmail" type="email" placeholder="Email">
+              <div class="error-text"></div>
+            </div>
+            <div class="input-group">
+              <i class="bx bxs-lock-alt"></i>
+              <input id="loginPassword" type="password" placeholder="Password">
+              <div class="error-text"></div>
+            </div>
+            <button type="submit">Sign In</button>
+            <p>Do not have an account? <a href="signup.html">Sign up here</a></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem("users")) || []; }
+      catch (e) { return []; }
+    }
+
+    function setError(input, message) {
+      input.style.borderColor = "var(--danger)";
+      input.parentElement.querySelector(".error-text").innerText = message;
+    }
+
+    function setSuccess(input) {
+      input.style.borderColor = "var(--ok)";
+      input.parentElement.querySelector(".error-text").innerText = "";
+    }
+
+    function clearValidation(input) {
+      input.style.borderColor = "";
+      input.parentElement.querySelector(".error-text").innerText = "";
+    }
+
+    function isValidEmail(email) {
+      if (!email || email.includes(" ")) return false;
+      const atPos = email.indexOf("@");
+      const dotPos = email.lastIndexOf(".");
+      return atPos > 0 && dotPos > atPos + 1 && dotPos < email.length - 1;
+    }
+
+    const loginForm = document.getElementById("loginForm");
+    const loginEmail = document.getElementById("loginEmail");
+    const loginPassword = document.getElementById("loginPassword");
+
+    loginEmail.addEventListener("input", function() {
+      const email = loginEmail.value.trim();
+      if (!email) {
+        clearValidation(loginEmail);
+        return;
+      }
+      if (isValidEmail(email)) setSuccess(loginEmail);
+      else setError(loginEmail, "Invalid email format");
+    });
+
+    loginPassword.addEventListener("input", function() {
+      if (!loginPassword.value.trim()) clearValidation(loginPassword);
+      else setSuccess(loginPassword);
+    });
+
+    loginForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const users = getUsers();
+      const email = loginEmail.value.trim();
+      const password = loginPassword.value;
+      let ok = true;
+
+      if (!email) { setError(loginEmail, "Email required"); ok = false; }
+      else if (!isValidEmail(email)) { setError(loginEmail, "Invalid email format"); ok = false; }
+      else { setSuccess(loginEmail); }
+
+      if (!password.trim()) { setError(loginPassword, "Password required"); ok = false; }
+      else { setSuccess(loginPassword); }
+
+      if (!ok) return;
+
+      const user = users.find(function(u) {
+        return u.email === email && u.password === password;
+      });
+
+      if (!user) {
+        setError(loginPassword, "Invalid email or password");
+        return;
+      }
+
+      localStorage.setItem("loggedInUser", JSON.stringify(user));
+      window.location.href = "page.html";
+    });
+  </script>
+</body>
+</html>

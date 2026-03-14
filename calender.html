@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Dynamic Calendar</title>
+<style>
+    body { font-family: Arial, Helvetica, sans-serif;background: #f0f4ff;margin: 0;}
+    .calendar {
+        width: 700px;
+        margin: 40px auto;
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    .header h3 {
+        margin: 0;
+    }
+    .header button {
+        background: #2196f3;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .header button:hover {
+        background: #1976d2;
+    }
+    .weekdays,
+    .days {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+    }
+    .weekdays div {
+        text-align: center;
+        font-weight: bold;
+        padding: 8px 0;
+        color: #555;
+    }
+    .day {
+        border: 1px solid #eee;
+        min-height: 90px;
+        padding: 5px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .day:hover {background: #f7f9ff;}
+    .date {font-size: 12px; font-weight: bold;}
+    .event {
+        background: #2196f3;
+        color: white;
+        font-size: 11px;
+        padding: 4px 6px;
+        margin-top: 4px;
+        border-radius: 4px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap:6px;
+    }
+    .event-text{
+        flex:1;
+        word-break:break-word;
+    }
+    .edit-btn{
+        background:#ff9800;
+        color:white;
+        padding:2px 6px;
+        border-radius: 3px;
+        cursor:pointer;
+        font-size:11px;
+        font-weight: bold;
+    }
+    .edit-btn:hover{
+        background:#f57c00;
+    }
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-box {
+        background: white;
+        padding: 25px 20px 20px 20px;
+        border-radius: 8px;
+        width: 300px;
+        box-shadow:0 5px 15px rgba(0,0,0,0.2);
+    }
+    .modal input {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 8px;
+        box-sizing:border-box;
+        font-size:14px;
+    }
+    .error-msg {
+        color: red;
+        font-size: 13px;
+        margin-bottom: 12px; 
+    }
+    .modal-buttons {
+        display: flex;
+        justify-content: space-between;
+        gap:20px;
+    }
+    .modal-buttons button {
+        flex: 1; /* All buttons same width */
+        padding: 8px 0;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 14px;
+        transition: 0.2s;
+    }
+    .save-btn {
+        background: #4caf50;
+        color: white;
+    }
+    .delete-btn {
+        background: #e53935;
+        color: white;
+    }
+    .cancel-btn {
+        background: #9e9e9e;
+        color: white;
+    }
+    </style>
+    </head>
+
+    <body>
+    <div class="calendar">
+        <div class="header">
+            <button id="prev">Prev</button>
+            <h3 id="title"></h3>
+            <button id="next">Next</button>
+        </div>
+        <div class="weekdays" id="weekdays"></div>
+        <div class="days" id="days"></div>
+    </div>
+    <div class="modal" id="modal">
+        <div class="modal-box">
+            <h4 id="modalDate"></h4>
+            <input id="eventInput" placeholder="Event name">
+            <div id="error" class="error-msg"></div>
+            <div class="modal-buttons">
+                <button class="save-btn" id="saveBtn">Save</button>
+                <button class="delete-btn" id="deleteBtn">Delete</button>
+                <button class="cancel-btn" id="closeBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        
+    const state = {
+        date: new Date(),
+        events: JSON.parse(localStorage.getItem("events")) || {},
+        selectedDate: null,
+        selectedIndex: null
+    };
+    const days = document.getElementById("days");
+    const title = document.getElementById("title");
+    const modal = document.getElementById("modal");
+    const error = document.getElementById("error");
+    function weekdays() {
+        const names = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+        document.getElementById("weekdays").innerHTML = names.map(d => `<div>${d}</div>`).join("");
+    }
+    function getTodayKey() {
+        const t = new Date();
+        return `${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`;
+    }
+    function isPastDate(dateKey) {
+        const today = new Date(getTodayKey());
+        const selected = new Date(dateKey);
+        return selected < today;
+    }
+    function render() {
+        const year = state.date.getFullYear();
+        const month = state.date.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const totalDays = new Date(year, month + 1, 0).getDate();
+        const monthNames = [
+            "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"
+        ];
+        title.innerText = monthNames[month] + " " + year;
+        let html = "";
+        for (let i = 0; i < firstDay; i++) {
+            html += `<div></div>`;
+        }
+        for (let d = 1; d <= totalDays; d++) {
+            const key = `${year}-${month+1}-${d}`;
+            let eventsHTML = "";
+            if (Array.isArray(state.events[key])) {
+                eventsHTML = state.events[key].map((ev, i) => `
+                    <div class="event" data-date="${key}" data-index="${i}">
+                        <span class="event-text">${ev}</span>
+                        <span class="edit-btn">edit</span>
+                    </div>
+                `).join("");
+            }
+            html += `
+                <div class="day" data-date="${key}">
+                    <div class="date">${d}</div>
+                    ${eventsHTML}
+                </div>`;
+        }
+        days.innerHTML = html;
+    }
+    function openModal(date, index = null) {
+        state.selectedDate = date;
+        state.selectedIndex = index;
+        modal.style.display = "flex";
+        document.getElementById("modalDate").innerText = date;
+        document.getElementById("error").innerText = "";
+        if (index !== null) {
+            document.getElementById("eventInput").value =
+                state.events[date][index];
+            document.getElementById("deleteBtn").style.display = "block";
+        } 
+        else {
+            document.getElementById("eventInput").value = "";
+            document.getElementById("deleteBtn").style.display = "none";
+        }
+    }
+    function closeModal() {
+        modal.style.display = "none";
+    }
+    function saveEvent(){
+        const input = document.getElementById("eventInput");
+        const value = input.value.trim();
+        if(value === ""){
+            error.innerText = "Event name is required";
+            input.focus();
+            return;
+        }
+        error.innerText = "";
+        if(!state.events[state.selectedDate]){
+            state.events[state.selectedDate] = [];
+        }
+        if(state.selectedIndex !== null){
+            state.events[state.selectedDate][state.selectedIndex] = value;
+        }
+        else{
+            state.events[state.selectedDate].push(value);
+        }
+        update();
+    }
+    function deleteEvent() {
+        state.events[state.selectedDate].splice(state.selectedIndex, 1);
+        if (state.events[state.selectedDate].length === 0) {
+            delete state.events[state.selectedDate];
+        }
+        update();
+    }
+    function update() {
+        localStorage.setItem("events", JSON.stringify(state.events));
+        closeModal();
+        render();
+    }
+    days.addEventListener("click", function(e) {
+        const editBtn =e.target.closest(".edit-btn");
+        const day = e.target.closest(".day");
+        const event = e.target.closest(".event");
+        if (editBtn) {
+            openModal(event.dataset.date, event.dataset.index);
+            return;
+        }
+        if(event)return;
+        if (day) {
+            const date = day.dataset.date;
+            if (isPastDate(date)) {
+                alert("Past date event not allowed");
+                return;
+            }
+            openModal(date);
+        }
+    });
+    document.getElementById("prev").onclick = () => {
+        state.date.setMonth(state.date.getMonth() - 1);
+        render();
+    };
+    document.getElementById("next").onclick = () => {
+        state.date.setMonth(state.date.getMonth() + 1);
+        render();
+    };
+    document.getElementById("saveBtn").onclick = saveEvent;
+    document.getElementById("deleteBtn").onclick = deleteEvent;
+    document.getElementById("closeBtn").onclick = closeModal;
+    weekdays(); 
+    render();
+</script>
+
+</body>
+</html>

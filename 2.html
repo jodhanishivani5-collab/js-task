@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signup</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body data-page="signup">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" type="button">Menu</button>
+      <a href="page.html" class="brand-link">Website</a>
+    </div>
+    <div class="topbar-right">
+      <a class="logout-btn" href="login.html">Login</a>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <a href="page.html" class="sidebar-link" data-page="dashboard">Dashboard</a>
+    <a href="local.html" class="sidebar-link" data-page="profile">Profile</a>
+    <a href="1.html" class="sidebar-link" data-page="settings">Settings</a>
+    <a href="login.html" class="sidebar-link" data-page="login">Login</a>
+    <a href="2.html" class="sidebar-link" data-page="signup">Signup</a>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="main-content">
+    <section class="main-card auth-card">
+      <h2>Create Account</h2>
+      <p>Sign up to start using your website.</p>
+      <form id="signupForm" class="form-grid" novalidate>
+        <div class="form-row">
+          <label for="signupName">Full Name</label>
+          <input id="signupName" type="text" placeholder="Enter full name">
+          <div class="error-text"></div>
+        </div>
+        <div class="form-row">
+          <label for="signupEmail">Email</label>
+          <input id="signupEmail" type="email" placeholder="Enter email">
+          <div class="error-text"></div>
+        </div>
+        <div class="form-row">
+          <label for="signupPassword">Password</label>
+          <input id="signupPassword" type="password" placeholder="Create password">
+          <div class="error-text"></div>
+        </div>
+        <div class="form-row">
+          <label for="confirmPassword">Confirm Password</label>
+          <input id="confirmPassword" type="password" placeholder="Confirm password">
+          <div class="error-text"></div>
+        </div>
+        <button type="submit" class="primary-btn">Sign Up</button>
+        <p class="switch-text">Already have an account? <a href="login.html">Sign in here</a></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="shared.js"></script>
+  <script>
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem("users")) || []; }
+      catch (e) { return []; }
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem("users", JSON.stringify(users));
+    }
+
+    function setError(input, message) {
+      input.style.borderColor = "var(--danger)";
+      input.parentElement.querySelector(".error-text").innerText = message;
+    }
+
+    function setSuccess(input) {
+      input.style.borderColor = "var(--ok)";
+      input.parentElement.querySelector(".error-text").innerText = "";
+    }
+
+    function clearValidation(input) {
+      input.style.borderColor = "";
+      input.parentElement.querySelector(".error-text").innerText = "";
+    }
+
+    function isValidEmail(email) {
+      if (!email || email.includes(" ")) return false;
+      const atPos = email.indexOf("@");
+      const dotPos = email.lastIndexOf(".");
+      return atPos > 0 && dotPos > atPos + 1 && dotPos < email.length - 1;
+    }
+
+    function isStrongPassword(password) {
+      return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{8,}$/.test(password);
+    }
+
+    const signupForm = document.getElementById("signupForm");
+    const signupName = document.getElementById("signupName");
+    const signupEmail = document.getElementById("signupEmail");
+    const signupPassword = document.getElementById("signupPassword");
+    const confirmPassword = document.getElementById("confirmPassword");
+
+    signupForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const users = getUsers();
+      const name = signupName.value.trim();
+      const email = signupEmail.value.trim();
+      const pass = signupPassword.value;
+      const confirm = confirmPassword.value;
+      let ok = true;
+
+      if (!name) { setError(signupName, "Name required"); ok = false; }
+      else { setSuccess(signupName); }
+
+      if (!email) { setError(signupEmail, "Email required"); ok = false; }
+      else if (!isValidEmail(email)) { setError(signupEmail, "Invalid email format"); ok = false; }
+      else if (users.some(function (u) { return u.email === email; })) { setError(signupEmail, "Email already exists"); ok = false; }
+      else { setSuccess(signupEmail); }
+
+      if (!pass) { setError(signupPassword, "Password required"); ok = false; }
+      else if (!isStrongPassword(pass)) { setError(signupPassword, "Use uppercase, lowercase, number, symbol (8+)"); ok = false; }
+      else { setSuccess(signupPassword); }
+
+      if (!confirm) { setError(confirmPassword, "Confirm password required"); ok = false; }
+      else if (confirm !== pass) { setError(confirmPassword, "Passwords do not match"); ok = false; }
+      else { setSuccess(confirmPassword); }
+
+      if (!ok) return;
+
+      users.push({ id: Date.now(), name: name, email: email, password: pass });
+      saveUsers(users);
+      alert("Signup successful!");
+      window.location.href = "login.html";
+    });
+
+    [signupName, signupEmail, signupPassword, confirmPassword].forEach(function (input) {
+      input.addEventListener("input", function () {
+        const value = input.value.trim();
+        if (!value) return clearValidation(input);
+
+        if (input === signupEmail) {
+          if (isValidEmail(value)) setSuccess(input);
+          else setError(input, "Invalid email format");
+          return;
+        }
+
+        if (input === signupPassword) {
+          if (isStrongPassword(input.value)) setSuccess(input);
+          else setError(input, "Use uppercase, lowercase, number, symbol (8+)");
+          return;
+        }
+
+        if (input === confirmPassword) {
+          if (input.value === signupPassword.value) setSuccess(input);
+          else setError(input, "Passwords do not match");
+          return;
+        }
+
+        setSuccess(input);
+      });
+    });
+  </script>
+</body>
+</html>

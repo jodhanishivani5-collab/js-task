@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Infinite Scroll</title>
+<style>
+  body { margin: 0; font-family: Arial; }
+  .wrapper {
+    width: 700px;
+    height: 600px;
+    margin: 30px auto;
+    border: 1px solid #333;
+    overflow-y: auto;
+    position: relative;
+  }
+  .row {
+    width: 100%;
+    height: 40px;
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    background: white;
+    box-sizing: border-box;
+    position:absolute;
+  }
+  .loading {
+    text-align: center;
+    padding: 10px;
+    color: #666;
+  }
+  
+</style>
+</head>
+<body>
+
+<div class="wrapper" id="wrapper"></div>
+<div class="loading" id="loading">Loading...</div>
+
+<script>
+  const wrapper = document.getElementById("wrapper");
+  const loading = document.getElementById("loading");
+  const itemHeight = 40;
+  const buffer = 5;
+
+  let data = [];
+  let page = 1;
+  const limit = 20;
+  const maxItems=100;
+  let loadingData = false;
+  let hasMore = true;
+
+  const spacer = document.createElement("div");
+  spacer.style.width = "100%";
+  wrapper.appendChild(spacer);
+
+  async function fetchData() {
+    if (loadingData || !hasMore || data.length >= maxItems) return;
+    loadingData = true;
+    loading.style.display = "block";
+    const res = await fetch(`https://jsonplaceholder.typicode.com/comments?_page=${page}&_limit=${limit}`);
+    const newData = await res.json();
+    data = [...data, ...newData];
+    page++;
+    spacer.style.height = data.length * itemHeight + "px";
+    loading.style.display = "none";
+    loadingData = false;
+    render();
+  }
+
+  function render() {
+    const scrollTop = wrapper.scrollTop;
+    const visibleCount = Math.ceil(wrapper.clientHeight / itemHeight);
+    const startIndex = Math.floor(scrollTop / itemHeight);
+    const endIndex = startIndex + visibleCount + buffer;
+    wrapper.querySelectorAll(".row").forEach(element => element.remove());
+    for (let i = startIndex; i < endIndex && i < data.length; i++) {
+      const item = data[i];
+      const div = document.createElement("div");
+      div.className = "row";
+      // div.style.position = "absolute";
+      div.style.top = i * itemHeight + "px";
+      div.innerHTML =item.id + '.  ' + item.name;
+      wrapper.appendChild(div);
+    }    
+    
+    if (scrollTop + wrapper.clientHeight >= wrapper.scrollHeight - 100) {
+      fetchData();
+    }
+  }  
+  wrapper.addEventListener("scroll", render);
+
+  fetchData();
+</script>
+
+</body>
+</html>

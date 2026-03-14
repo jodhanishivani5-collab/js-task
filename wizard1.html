@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Wizard Form</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 600px;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .step {
+      display: none;
+    }
+
+    .step.active {
+      display: block;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    .error-text {
+      color: rgb(233, 8, 8);
+      font-size: 12px;
+      height: 30px;
+    }
+
+    .btn-group {
+      text-align: center;
+      margin-top: 15px;
+    }
+
+    button {
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    button.back {
+      background: #888;
+    }
+
+    button.back:hover {
+      background: #666;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Multi Step Form</h2>
+
+<form id="multiForm">
+
+  <!-- Step 1 -->
+  <div class="step active">
+    <h3>Step 1 - Personal Details</h3>
+
+    First Name:
+    <input type="text" id="fname">
+    <div class="error-text"></div>
+
+    Last Name:
+    <input type="text" id="lname">
+    <div class="error-text"></div>
+
+    Email:
+    <input type="email" id="email">
+    <div class="error-text"></div>
+
+    Phone:
+    <input type="text" id="pno">
+    <div class="error-text"></div>
+
+    Gender:
+    <select id="gender">
+      <option value="">Select Gender</option>
+      <option>Female</option>
+      <option>Male</option>
+    </select>
+    <div class="error-text"></div>
+
+    <div class="btn-group">
+      <button type="button" onclick="nextStep()">Next</button>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="step">
+    <h3>Step 2 - Address</h3>
+
+    Address:
+    <input type="text" id="address">
+    <div class="error-text"></div>
+
+    Country:
+    <select id="country">
+      <option value="">Select Country</option>
+    </select>
+    <div class="error-text"></div>
+
+    State:
+    <select id="state">
+      <option value="">Select State</option>
+    </select>
+    <div class="error-text"></div>
+
+    City:
+    <select id="city">
+      <option value="">Select City</option>
+    </select>
+    <div class="error-text"></div>
+    
+    Pin Code:
+    <input type="text" id="pin">
+    <div class="error-text"></div>
+
+      <button type="button" class="back" onclick="prevStep()">Back</button>
+      <button type="button" onclick="nextStep()">Next</button>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="step">
+    <h3>Step 3 - Company Details</h3>
+
+    Company Name:
+    <input type="text" id="cname">
+    <div class="error-text"></div>
+
+    Company Address:
+    <input type="text" id="caddress">
+    <div class="error-text"></div>
+
+    Experience (Years):
+    <input type="number" id="exp">
+    <div class="error-text"></div>
+    
+    designa
+    <div class="btn-group">
+      <button type="button" class="back" onclick="prevStep()">Back</button>
+      <button type="submit">Submit</button>
+    </div>
+  </div>
+
+</form>
+</div>
+
+<script>
+
+let currentStep = 0;
+let steps = document.querySelectorAll(".step");
+
+function showStep(index) {
+  steps.forEach(step => step.classList.remove("active"));
+  steps[index].classList.add("active");
+}
+
+function nextStep() {
+  if (validateStep()) {
+    currentStep++;
+    showStep(currentStep);
+  }
+}
+
+function prevStep() {
+  currentStep--;
+  showStep(currentStep);
+}
+
+function validateStep() {
+
+  let valid = true;
+  let inputs = steps[currentStep].querySelectorAll("input, select");
+  let errors = steps[currentStep].querySelectorAll(".error-text");
+
+  errors.forEach(error => error.innerText = "");
+
+  inputs.forEach((input, index) => {
+
+    if (input.value.trim() === "") {
+      errors[index].innerText = "This field is required";
+      valid = false;
+    }
+
+    if (input.id === "email") {
+      let pattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+      if (!pattern.test(input.value)) {
+        errors[index].innerText = "Invalid email";
+        valid = false;
+      }
+    }
+
+    if (input.id === "pno") {
+      if (!/^[0-9]{10}$/.test(input.value)) {
+        errors[index].innerText = "Enter 10 digit phone";
+        valid = false;
+      }
+    }
+
+    if (input.id === "pin") {
+      if (!/^[0-9]{6}$/.test(input.value)) {
+        errors[index].innerText = "Enter 6 digit pin";
+        valid = false;
+      }
+    }
+
+  });
+
+  return valid;
+}
+
+document.getElementById("multiForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  if(validateStep()){
+    alert("Form Submitted Successfully");
+  }
+});
+// Load Countries
+fetch("https://countriesnow.space/api/v0.1/countries/positions")
+.then(res => res.json())
+.then(data => {
+  let countrySelect = document.getElementById("country");
+  data.data.forEach(country => {
+    countrySelect.innerHTML += 
+    `<option value="${country.name}">${country.name}</option>`;
+  });
+});
+
+
+// When Country Changes → Load States
+document.getElementById("country").addEventListener("change", function() {
+
+  document.getElementById("state").innerHTML = 
+  `<option value="">Select State</option>`;
+
+  document.getElementById("city").innerHTML = 
+  `<option value="">Select City</option>`;
+
+  fetch("https://countriesnow.space/api/v0.1/countries/states", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ country: this.value })
+  })
+  .then(res => res.json())
+  .then(data => {
+    data.data.states.forEach(state => {
+      document.getElementById("state").innerHTML +=
+      `<option value="${state.name}">${state.name}</option>`;
+    });
+  });
+
+});
+
+
+// When State Changes → Load Cities
+document.getElementById("state").addEventListener("change", function() {
+
+  document.getElementById("city").innerHTML = 
+  `<option value="">Select City</option>`;
+
+  fetch("https://countriesnow.space/api/v0.1/countries/state/cities", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      country: document.getElementById("country").value,
+      state: this.value
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    data.data.forEach(city => {
+      document.getElementById("city").innerHTML +=
+      `<option value="${city}">${city}</option>`;
+    });
+  });
+
+});
+
+</script>
+
+</body>
+</html>

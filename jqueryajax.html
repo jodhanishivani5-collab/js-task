@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AJAX CRUD Dashboard (jQuery)</title>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f9;
+        padding: 20px;
+      }
+      h2 {
+        text-align: center;
+      }
+      .nav {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      .nav button {
+        padding: 8px 16px;
+        margin: 5px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        color: white;
+        font-weight: bold;
+      }
+      .get {
+        background: #007bff;
+      }
+      .add {
+        background: #28a745;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+      th,td {
+        border: 1px solid #ccc;
+        padding: 8px;
+      }
+      th {
+        background: #343a40;
+        color: white;
+      }
+      tr:nth-child(even) {
+        background: #f9f9f9;
+      }
+      .row-btn {
+        border: none;
+        padding: 4px 8px;
+        margin: 2px;
+        cursor: pointer;
+        border-radius: 3px;
+        color: white;
+      }
+      .edit {
+        background: #4d099f;
+      }
+      .delete {
+        background: #dc3545;
+      }
+      .msg {
+        margin: 10px 0;
+        color: green;
+        font-weight: bold;
+      }
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.4);
+      }
+      .modal-box {
+        background: white;
+        width: 400px;
+        margin: 80px auto;
+        padding: 20px;
+        border-radius: 6px;
+      }
+      .modal-box input,
+      .modal-box textarea {
+        width: 100%;
+        padding: 6px;
+        margin-bottom: 10px;
+      }
+      .modal-actions {
+        text-align: right;
+      }
+      .modal-actions button {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        color: white;
+      }
+      .save {
+        background: #176d34;
+      }
+      .close {
+        background: #6c757d;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>AJAX CRUD Dashboard</h2>
+    <div class="nav">
+      <button class="get" onclick="getData()">GET DATA</button>
+      <button class="add" onclick="openAdd()">ADD DATA</button>
+    </div>
+    <div id="msg" class="msg"></div>
+    <div id="tableArea"></div>
+    <div class="modal" id="modal">
+      <div class="modal-box">
+        <h3 id="modalTitle">Add Data</h3>
+        <input type="hidden" id="editId" />
+        <label>Title</label>
+        <input id="title" />
+        <label>Body</label>
+        <textarea id="body"></textarea>
+        <div class="modal-actions">
+          <button class="close" onclick="closeModal()">Cancel</button>
+          <button class="save" onclick="save()">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let posts = [];
+      let editing = false;
+
+      function showMessage(text) {
+        $("#msg").text(text);
+        setTimeout(() => {
+          $("#msg").text("");
+        }, 2000);
+      }
+      function getData() {
+        $.ajax({
+          url: "https://jsonplaceholder.typicode.com/posts?_limit=10",
+          method: "GET",
+          success: function (apiPosts) {
+            apiPosts.forEach((apiPost) => {
+              const exists = posts.some((p) => p.id === apiPost.id);
+              if (!exists) {
+                posts.push(apiPost);
+              }
+            });
+            renderTable();
+            showMessage("Data loaded successfully");
+          },
+        });
+      }
+      function openAdd() {
+        editing = false;
+        $("#modalTitle").text("Add Data");
+        $("#editId").val("");
+        $("#title").val("");
+        $("#body").val("");
+        $("#modal").show();
+      }
+      function editRow(id) {
+        const p = posts.find((p) => p.id == id);
+        editing = true;
+        $("#modalTitle").text("Edit Data");
+        $("#editId").val(p.id);
+        $("#title").val(p.title);
+        $("#body").val(p.body);
+        $("#modal").show();
+      }
+      function closeModal() {
+        $("#modal").hide();
+      }
+      function save() {
+        if (!$("#title").val() || !$("#body").val()) {
+          alert("Fill all fields");
+          return;
+        }
+        if (editing) {
+          posts = posts.map((p) =>
+            p.id === $("#editId").val()
+              ? { ...p, title: $("#title").val(), body: $("#body").val() }
+              : p,
+          );
+          showMessage("Data updated successfully");
+        } else {
+          const maxId = posts.length? Math.max(...posts.map((p) => Number(p.id))): 10;
+          const id = maxId + 1;
+          posts.push({id: id, title: $("#title").val(), body: $("#body").val(),});
+          showMessage("Data added successfully");
+        }
+        closeModal();
+        renderTable();
+      }
+      function deleteRow(id) {
+        if (!confirm("Delete this row?")) return;
+        posts = posts.filter((p) => p.id != id);
+        renderTable();
+        showMessage("Data deleted successfully");
+      }
+     function renderTable() {
+        posts.sort((a, b) => a.id - b.id);
+        let table = `
+            <table>
+            <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>Body</th>
+            <th>Actions</th>
+            </tr>`;
+        posts.forEach((p) => {
+        table += `
+        <tr>
+            <td>${p.id}</td>
+            <td>${p.title}</td>
+            <td>${p.body.replace(/\\n|\n/g, "<br>")}</td>
+            <td>
+            <button class="row-btn edit" onclick="editRow(${p.id})">Edit</button>
+            <button class="row-btn delete" onclick="deleteRow(${p.id})">Delete</button>
+            </td>
+        </tr>`;
+        });
+        table += "</table>";
+        $("#tableArea").html(table);
+      }
+    </script>
+  </body>
+</html>

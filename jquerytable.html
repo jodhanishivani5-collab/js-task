@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dynamic Auto Refresh Table</title>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <style>
+      table { border-collapse: collapse; width: 700px; margin: 40px auto; font-family: Arial;}
+      th,td { border: 2px solid #333; padding: 20px; text-align: center;}
+      button { padding: 5px 10px;cursor: pointer;border-radius: 5px;background-color: gray;color:white;}
+      .blink {animation: blinkRow 0.5s linear 6;}
+      @keyframes blinkRow {
+        0% { background: #9dc1f0;}
+        50% {background: #ffffff; }
+        100% {background: #9dc1f0;}
+      }
+      .Running,.Stopped,.Maintenance,.Down{font-weight: bold;}
+      .Running {color: green;}
+      .Stopped {color: red;}
+      .Maintenance {color: orange; }
+      .Down {color: #888888; }
+    </style>
+  </head> 
+
+  <body>
+    <table id="serverTable">
+      <tr>
+        <th>ID</th>
+        <th>Server</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </table>
+    <script>
+      let servers = [
+        { id: 1, name: "Server A", status: "Running" },
+        { id: 2, name: "Server B", status: "Stopped" },
+        { id: 3, name: "Server C", status: "Running" },
+      ];
+      let statuses = ["Running", "Stopped", "Maintenance", "Down"];
+      function randomStatus() {
+        return statuses[Math.floor(Math.random() * statuses.length)];
+      }
+      function renderTable() {
+        let table = $("#serverTable");
+        table.find("tr:gt(0)").remove();
+        servers.forEach(function (server) {
+          let row = `
+            <tr data-id="${server.id}">
+            <td>${server.id}</td>
+            <td>${server.name}</td>
+            <td class="status ${server.status}">${server.status}</td>
+            <td><button class="update">Update</button></td>
+            </tr>
+            `;
+          table.append(row);
+        });
+      }
+      $(document).on("click", ".update", function () {
+        let row = $(this).closest("tr");
+        let id = row.data("id");
+        let server = servers.find((s) => s.id == id);
+        let newStatus = randomStatus();
+        server.status = newStatus;
+        let statusCell = row.find(".status");
+        statusCell.attr("class","status " + newStatus);
+        statusCell.text(newStatus);
+        row.addClass("blink");
+        setTimeout(function () {
+          row.removeClass("blink");
+        }, 1000);
+      });
+     function loadData() {
+        servers.forEach(function (server) {
+          let newStatus = randomStatus();
+          if (server.status !== newStatus) {
+            server.status = newStatus;
+            let row = $('#serverTable tr[data-id="' + server.id + '"]');
+            let statusCell = row.find(".status");
+            statusCell.attr("class","status " + newStatus);
+            statusCell.text(newStatus);
+            row.addClass("blink");
+            setTimeout(function () {
+              row.removeClass("blink");
+            }, 3000);
+          }
+        });
+      }
+      renderTable();
+      setInterval(loadData, 30000);
+    </script>
+  </body>
+</html>

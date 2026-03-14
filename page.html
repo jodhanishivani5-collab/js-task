@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard</title>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div id="pageLoader" class="page-loader hide">
+  <div class="loader-ring" aria-hidden="true"></div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" id="menuBtn" type="button">=</button>
+    <a href="page.html" class="brand-link" aria-label="Go to dashboard">
+      <span class="brand-name">Website</span>
+    </a>
+  </div>
+
+  <div class="topbar-right">
+    <span class="welcome-note">Welcome, <strong id="userName"></strong></span>
+    <button class="logout-btn" id="logoutBtn" type="button">Logout</button>
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <a href="page.html" class="sidebar-brand">
+      <span class="brand-name">Menu</span>
+    </a>
+    <button class="close-btn" id="closeBtn" type="button">X</button>
+  </div>
+
+  <a href="table.html" class="sidebar-link active">Dashboard</a>
+  <a href="#" class="sidebar-link">Profile</a>
+  <a href="#" class="sidebar-link">Settings</a>
+  <a href="#" class="sidebar-link">Table Rows</a>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<main class="main-content">
+
+  <section class="card" style="margin-top:16px;">
+    <h2>Table Rows</h2><br>
+
+    <div class="actions">
+      <button id="addRowBtn" class="btn btn-add" type="button">+ Add Row</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Id</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Total</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <center><div id="emptyMsg" class="empty-msg">No rows yet.</div></center>
+
+    <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+      <button id="submitBtn" class="btn btn-add" type="button" >Submit</button>
+      <button id="clearBtn" class="btn btn-clear" type="button">Clear</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const loggedInUser = JSON.parse(localStorage.getItem("loggedInUser"));
+if (!loggedInUser) {
+  window.location.href = "login.html";
+}
+document.getElementById("userName").innerText = loggedInUser.name || "User";
+
+const sidebar = document.getElementById("sidebar");
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+const menuBtn = document.getElementById("menuBtn");
+const closeBtn = document.getElementById("closeBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const pageLoader = document.getElementById("pageLoader");
+const sidebarLinks = document.querySelectorAll(".sidebar-link");
+const submitBtn = document.getElementById("submitBtn");
+const clearBtn = document.getElementById("clearBtn");
+const tableBody = document.getElementById("tableBody");
+const emptyMsg = document.getElementById("emptyMsg");
+const addRowBtn = document.getElementById("addRowBtn");
+
+function showLoader() {
+  pageLoader.classList.remove("hide");
+}
+menuBtn.onclick = () => {
+  sidebar.classList.toggle("show");
+  sidebarOverlay.classList.toggle("show");
+};
+
+closeBtn.onclick = () => {
+  sidebar.classList.remove("show");
+  sidebarOverlay.classList.remove("show");
+};
+
+sidebarOverlay.onclick = () => {
+  sidebar.classList.remove("show");
+  sidebarOverlay.classList.remove("show");
+};
+
+
+function updateTotal(row) {
+  const qty = Number(row.querySelector(".qty-input").value);
+  const price = Number(row.querySelector(".price-input").value);
+  const totalCell = row.querySelector(".total-cell");
+
+  if (qty > 0 && price >= 0) {
+    totalCell.innerText = (qty * price).toFixed(2);
+  } else {
+    totalCell.innerText = "-";
+  }
+}
+
+function createRow() {
+
+  const tr = document.createElement("tr");
+
+  tr.innerHTML = 
+    '<td>' + (tableBody.children.length + 1) + '</td>'
+    + '<td><input class="cell-input name-input" type="text" placeholder="Item name"></td>'
+    + '<td><input class="cell-input qty-input" type="number" min="1" placeholder="Qty"></td>'
+    + '<td><input class="cell-input price-input" type="number" min="0" step="0.01" placeholder="Price"></td>'
+    + '<td class="total-cell">-</td>'
+    + '<td><button class="btn-delete" type="button">Delete</button></td>';
+    
+    tr.querySelectorAll("input").forEach(input => {
+      input.addEventListener("input", () => {
+        input.classList.remove("invalid", "duplicate-name");
+        updateTotal(tr);
+      });
+    });
+
+    tr.querySelector(".btn-delete").onclick = () => {
+      tr.remove();
+      emptyMsg.style.display = tableBody.children.length ? "none" : "block";
+    };
+
+  tableBody.appendChild(tr);
+  emptyMsg.style.display = "none" ;
+}
+
+  addRowBtn.onclick = createRow;
+    submitBtn.onclick = function () {
+
+    const rows = [...tableBody.querySelectorAll("tr")];
+    if (!rows.length) {
+      alert("Add at least one row");
+      return;
+    }
+
+    let error = false;
+    const nameMap = {};
+    const data = [];
+
+    rows.forEach(row => {
+
+      const nameInput = row.querySelector(".name-input");
+      const qtyInput = row.querySelector(".qty-input");
+      const priceInput = row.querySelector(".price-input");
+
+      const name = nameInput.value.trim();
+      const qty = qtyInput.value;
+      const price = priceInput.value;
+
+      // validation
+      if (!name) { nameInput.classList.add("invalid"); error = true; }
+      if (!qty || qty <= 0) { qtyInput.classList.add("invalid"); error = true; }
+      if (!price || price < 0) { priceInput.classList.add("invalid"); error = true; }
+
+      // duplicate count
+      if (name) {
+        nameMap[name] = (nameMap[name] || 0) + 1;
+      }
+
+      data.push({
+        id: row.children[0].innerText,
+        name,
+        qty,
+        price,
+        total: row.querySelector(".total-cell").innerText
+      });
+
+    });
+
+    rows.forEach(row => {
+      const nameInput = row.querySelector(".name-input");
+      const name = nameInput.value.trim();
+      nameInput.classList.remove("duplicate-name");
+      if (name && nameMap[name] > 1) {
+        nameInput.classList.add("duplicate-name");
+        error = true;
+      }
+    });
+
+    if (error) {
+      alert("Please Fill all the details.");
+      return;
+    }
+
+    localStorage.setItem("tableData", JSON.stringify(data));
+    alert("Saved Successfully");
+  };
+
+  clearBtn.onclick = function () {
+    tableBody.innerHTML = "";
+    emptyMsg.style.display = "block";
+  };
+
+logoutBtn.addEventListener("click", function() {
+  showLoader();
+  logoutBtn.disabled = true;
+  localStorage.removeItem("loggedInUser");
+
+  setTimeout(function() {
+    window.location.href = "login.html";
+  }, 2000);
+});
+</script>
+
+</body>
+</html>

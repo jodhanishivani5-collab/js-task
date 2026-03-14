@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table Rows</title>
+<link rel="stylesheet" href="shared.css">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<style>
+    :root {
+      --btn-text-color:#ffffff;
+      --btn-color: #0d6efd;
+      --bg-1:#f3f8ff;
+      --bg-2:#d7f0ff;
+      --bg-3:#ffe8d9; 
+      --text-color: #0f172a;
+      --card-bg: #ffffff;
+      --table-head-bg: #e9ecef;
+      --table-row-bg: #ffffff;
+      --table-row-hover: #f1f3f5;
+      --btn-add-hover: #0b5ed7;
+      --border-color: #dbe5f3;
+      --sidebar-hover-light: #d7f0ff;  
+      --sidebar-hover-dark: #343a40;
+        background:
+        radial-gradient(circle at 10% 20%, var(--bg-2) 0%, transparent 35%),
+        radial-gradient(circle at 90% 80%, var(--bg-3) 0%, transparent 40%),
+        linear-gradient(135deg, var(--bg-1), #eef7ff 50%, #fff6ef);
+    }
+
+    [data-bs-theme="dark"] {
+      --bg-color: #121212;
+      --bg-gradient: #121212; 
+      --text-color: #e0e0e0;
+      --card-bg: #1e1e1e;
+      --table-head-bg: #2c2c2c;
+      --table-row-bg: #1e1e1e;
+      --table-row-hover: #2a2a2a;
+      --btn-add-hover: #0d6efd;
+      --border-color: #333333;
+      --sidebar-hover-light: #343a40;
+       border: 1px solid var(--btn-color) !important;
+    }
+    body {
+      background: var(--bg-gradient)!important;
+      color: var(--text-color) !important;
+    }
+
+    .card, .modal-content, .topbar, .sidebar {
+      background-color: var(--card-bg) !important;
+      color: var(--text-color) !important;
+      border-color: var(--border-color) !important;
+    }
+
+    .topbar a, .topbar span, .topbar strong {
+      color: var(--text-color) !important;
+    }
+
+    .sidebar-link, .sidebar a {
+      color: var(--text-color) !important;
+    }
+    .sidebar-link:hover {
+      background-color: var(--sidebar-hover-light);
+      color: white; 
+    }
+    .table { background-color: var(--card-bg); color: var(--text-color); }
+    .table thead th {background-color: var(--table-head-bg) !important;color: var(--text-color) !important;border-color: var(--border-color) !important;}
+    .table tbody tr {
+      background-color: var(--table-row-bg);
+    }
+    .table td{text-align:center;}
+    .table tbody tr:hover {
+      background-color: var(--table-row-hover);
+    }
+    
+    .btn-add:hover {
+      background-color: var(--btn-add-hover) !important;
+      color: white !important;
+    }
+
+    .modal-content {
+      background-color: var(--card-bg) !important;
+      color: var(--text-color) !important;
+      border-color: var(--border-color) !important;
+    }
+    .modal {
+      display: none; 
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      overflow-y: auto;
+      z-index: 1050;
+    }
+
+    .modal.show {
+      display: block;
+    }
+    .modal-content {
+      background-color: var(--card-bg);
+      color: var(--text-color);
+      margin: 50px auto;
+      padding: 20px;
+      border-radius: 8px;
+      max-width: 500px;
+      position: relative;
+    }
+    .btn-primary,
+    .btn-add,
+    .btn-success,
+    .btn-warning,
+    .btn-danger,.logout-btn ,.submit-btn {
+      background: var(--btn-color) !important;
+      border-color: var(--text-color) !important;
+      color:var(--btn-text-color) !important;
+      border-radius:8px;
+    }
+    .logout-btn:hover,
+    .btn-add:hover,
+    .submit-btn:hover,
+    .btn-primary:hover,
+    .btn-success:hover,
+    .btn-warning:hover,
+    .btn-danger:hover {
+      background: var(--btn-color) !important;
+      filter: brightness(0.92);
+    }
+    #tableHead th[data-col="qty"],
+    #tableHead th[data-col="price"],
+    #tableHead th[data-col="total"] {
+      min-width: 110px;
+    }
+
+    #tableHead .column-search {
+      width: 100%;
+      min-width: 65px;
+      font-size: 0.875rem;
+      padding: 0.35rem 0.5rem;
+    }
+
+    @media (max-width: 768px) {
+      #tableHead th[data-col="qty"],
+      #tableHead th[data-col="price"],
+      #tableHead th[data-col="total"] {
+        min-width: 95px;
+      }
+
+      #tableHead .column-search {
+        min-width: 60px;
+        font-size: 0.8rem;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+  <div id="pageLoader" class="page-loader hide">
+  <div class="loader-ring" aria-hidden="true"></div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" id="menuBtn" type="button">=</button>
+    <a href="searchtable.html" class="brand-link">
+      <span class="brand-name">Website</span>
+    </a>
+  </div>
+
+  <div class="topbar-right">
+    <span class="welcome-note">
+      Welcome, <strong id="userName"></strong>
+    </span>
+    <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
+    <button id="themeToggle" class="btn btn-sm ">
+      <i id="themeIcon" class="bi"></i>
+    </button>
+    <input type="color" id="colorPicker" class="form-control form-control-color" style="width:50px; height:30px; border-color:var(--text-color);">
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <a href="searchtable.html" class="sidebar-brand">
+      <span class="brand-name">Menu</span>
+    </a>
+    <button class="close-btn" id="closeBtn" type="button">X</button>
+  </div>
+
+  <a href="searchtable.html" class="sidebar-link active">Dashboard</a>
+  <a href="#" class="sidebar-link">Profile</a>
+  <a href="#" class="sidebar-link">Settings</a>
+  <a href="#" class="sidebar-link">Table Rows</a>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<main class="main-content">
+  <section class="card" style="margin-top:16px;">
+    <div class="d-flex justify-content-between align-items-center">
+  <h2 style="color: var(--text-color);">Table Rows</h2>
+  
+</div>
+  <div>
+  <div class="d-flex justify-content-between mb-3">
+    <button id="addRowBtn" class="btn btn-primary">+ Add Row</button>
+  </div>    
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover text-center align-middle">
+        <thead id="tableHead">
+        </thead>
+        <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-end" style="font-size: small;" id="dataInfo"></div>
+  <div class="d-flex justify-content-end align-items-center mt-3 gap-2">
+  <div class="d-flex align-items-center small gap-1">
+    Show 
+    <select id="pageSize" class="form-select form-select-sm d-inline-block ms-1" style="width:auto; margin-right:5px; ">
+      <option value="2">2</option>
+      <option value="5">5</option>
+      <option value="10" selected>10</option>
+      <option value="20">20</option>
+    </select> 
+  </div>
+
+  <nav>
+    <ul class="pagination mb-1" id="pagination"></ul>
+  </nav>
+</div>
+
+<div id="emptyMsg" class="text-center empty-msg">No data available</div>  
+  <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+      <button id="submitBtn" class="submit-btn" type="button" >Submit</button>
+      <button id="clearBtn" class="btn btn-secondary" type="button ">Clear</button>
+  </div>
+  </section>
+  <div id="modal" class="modal ">
+    <div class="modal-content mt-3">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Row</h3>
+          <button type="button" class="btn-close" id="modalCloseBtn"></button>
+        </div>
+     <form id="itemform" class="needs-validation">
+     <div class="mt-2">
+        <label class="form-label">First Name :</label>
+        <input type="text" id="fname" class="form-control" required>
+        <div class="invalid-feedback">
+            First Name is required.
+        </div>
+      </div>
+     <div class="mt-2">
+        <label class="form-label">Last Name :</label>
+        <input type="text" id="lname" class="form-control" required>
+        <div class="invalid-feedback">
+            Last Name is required.
+        </div>
+      </div>
+     <div class="mt-2">
+        <label class="form-label">Email :</label>
+        <input type="email" id="email" class="form-control" required>
+        <div class="invalid-feedback">
+            Please enter valid Email.
+        </div>
+      </div>
+     <div class="mt-2">
+        <label class="form-label">Phone No. :</label>
+        <input type="text" id="phone" class="form-control" maxlength="10" required>
+        <div class="invalid-feedback">
+          Phone Number is required.
+        </div>
+      </div>
+      <div class="mt-2">
+        <label class="form-label">Item :</label>
+        <input type="text" id="item" class="form-control" required>
+        <div class="invalid-feedback">
+          Item name is required.
+        </div>
+    </div>
+      <div class="mt-2">
+        <label class="form-label">Quantity :</label>
+        <input type="number" id="qty" class="form-control">
+      </div>
+
+      <div class="mt-2">
+        <label class="form-label">Price :</label>
+        <input type="number" id="price" class="form-control" required min="0" step="0.01">
+        <div class="invalid-feedback">
+          Price must be 0 or more.
+        </div>
+      </div>
+      <div class="text-end mt-3">
+        <button type="button" id="confirmAddRows" class="btn btn-success">Save</button>
+        <button type="button" id="cancelModal" class="btn btn-secondary">Cancel</button>
+      </div>
+    </form>
+  </div>
+ </div>
+</div>
+<script>
+
+const toggleBtn = document.getElementById("themeToggle");
+const icon = document.getElementById("themeIcon");
+let savedTheme = localStorage.getItem("theme") || "light";
+document.documentElement.setAttribute("data-bs-theme", savedTheme);
+icon.classList.add(savedTheme === "dark" ? "bi-sun" : "bi-moon");
+toggleBtn.addEventListener("click", () => {
+  const html = document.documentElement;
+  const isDark = html.getAttribute("data-bs-theme") === "dark";
+
+  if (isDark) {
+    html.setAttribute("data-bs-theme", "light");
+    icon.classList.remove("bi-sun");
+    icon.classList.add("bi-moon");
+    localStorage.setItem("theme", "light");
+  } else {
+    html.setAttribute("data-bs-theme", "dark");
+    icon.classList.remove("bi-moon");
+    icon.classList.add("bi-sun");
+    localStorage.setItem("theme", "dark");
+  }
+});
+const colorPicker = document.getElementById("colorPicker");
+function getBrightness(hex) {
+  const r = parseInt(hex.substr(1,2), 16);
+  const g = parseInt(hex.substr(3,2), 16);
+  const b = parseInt(hex.substr(5,2), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000;
+}
+
+if (colorPicker) {
+  const savedBtnColor = localStorage.getItem("btnColor");
+  if (savedBtnColor) {
+    applyTheme(savedBtnColor);
+    colorPicker.value = savedBtnColor;
+  }
+  colorPicker.addEventListener("input", function () {
+    const color = this.value;
+    applyTheme(color);
+    localStorage.setItem("btnColor", color);
+  });
+}
+
+function applyTheme(color) {
+  document.documentElement.style.setProperty("--btn-color", color);
+
+  const brightness = getBrightness(color);
+
+  if (brightness < 128) {
+    document.documentElement.style.setProperty("--btn-text-color", "#ffffff");
+  } else {
+    document.documentElement.style.setProperty("--btn-text-color", "#000000");
+  }
+  
+}
+// ===== LOGIN CHECK =====
+const user = JSON.parse(localStorage.getItem("loggedInUser"));
+if (!user) {
+  window.location.href = "login.html";
+}
+document.getElementById("userName").innerText = user?.name || "User";
+function showLoader() {
+  pageLoader.classList.remove("hide");
+}
+// ===== SIDEBAR =====
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("sidebarOverlay");
+const menuBtn = document.getElementById("menuBtn");
+const closeBtn = document.getElementById("closeBtn");
+
+menuBtn.onclick = () => {
+  sidebar.classList.toggle("show");
+  document.body.classList.toggle("sidebar-open"); // add class to body
+};
+
+closeBtn.onclick = overlay.onclick = () => {
+  sidebar.classList.remove("show");
+  document.body.classList.remove("sidebar-open");
+};
+
+// ===== LOGOUT =====
+logoutBtn.addEventListener("click", function() {
+  showLoader();
+  logoutBtn.disabled = true;
+  localStorage.removeItem("loggedInUser");
+
+  setTimeout(function() {
+    window.location.href = "login.html";
+  }, 2000);
+});
+let data = [
+  {fname: "john",lname:"doe",email:"john@example.com",phone:"1234567890",item:"laptop",qty:2,price:500,total:1000},
+  {fname:"jane",lname:"smith", email:"jane@example.com",phone:"9876543210",item:"phone",qty:1,price:800,total:800},
+  {fname:"michael", lname:"brown", email:"michael@example.com", phone:"9123456780", item:"tablet", qty:3, price:300, total:900},
+  {fname:"emily", lname:"davis", email:"emily@example.com", phone:"9988776655", item:"monitor", qty:2, price:250, total:500},
+  {fname:"daniel", lname:"wilson", email:"daniel@example.com", phone:"9090909090", item:"keyboard", qty:5, price:50, total:250},
+  {fname:"olivia", lname:"taylor", email:"olivia@example.com", phone:"9345678901", item:"mouse", qty:4, price:40, total:160},
+  {fname:"william", lname:"anderson", email:"william@example.com", phone:"9765432109", item:"printer", qty:1, price:600, total:600},
+  {fname:"sophia", lname:"thomas", email:"sophia@example.com", phone:"9871234560", item:"camera", qty:2, price:700, total:1400},
+  {fname:"james", lname:"jackson", email:"james@example.com", phone:"9012345678", item:"headphones", qty:6, price:120, total:720},
+  {fname:"ava", lname:"white", email:"ava@example.com", phone:"9654321870", item:"speaker", qty:3, price:150, total:450},
+
+  {fname:"liam",lname:"martin",email:"liam11@example.com",phone:"9000000011",item:"laptop",qty:1,price:900,total:900},
+  {fname:"mia",lname:"lee",email:"mia12@example.com",phone:"9000000012",item:"tablet",qty:2,price:400,total:800},
+  {fname:"noah",lname:"walker",email:"noah13@example.com",phone:"9000000013",item:"phone",qty:3,price:600,total:1800},
+  {fname:"isabella",lname:"hall",email:"isabella14@example.com",phone:"9000000014",item:"camera",qty:1,price:750,total:750},
+  {fname:"lucas",lname:"allen",email:"lucas15@example.com",phone:"9000000015",item:"monitor",qty:2,price:300,total:600},
+  {fname:"amelia",lname:"young",email:"amelia16@example.com",phone:"9000000016",item:"mouse",qty:5,price:35,total:175},
+  {fname:"ethan",lname:"king",email:"ethan17@example.com",phone:"9000000017",item:"printer",qty:1,price:650,total:650},
+  {fname:"harper",lname:"wright",email:"harper18@example.com",phone:"9000000018",item:"speaker",qty:4,price:200,total:800},
+  {fname:"logan",lname:"scott",email:"logan19@example.com",phone:"9000000019",item:"keyboard",qty:3,price:80,total:240},
+  {fname:"evelyn",lname:"green",email:"evelyn20@example.com",phone:"9000000020",item:"headphones",qty:2,price:150,total:300},
+
+  {fname:"aaron",lname:"baker",email:"aaron21@example.com",phone:"9000000021",item:"tablet",qty:4,price:350,total:1400},
+  {fname:"ella",lname:"adams",email:"ella22@example.com",phone:"9000000022",item:"phone",qty:1,price:950,total:950},
+  {fname:"ryan",lname:"nelson",email:"ryan23@example.com",phone:"9000000023",item:"camera",qty:2,price:720,total:1440},
+  {fname:"zoe",lname:"hill",email:"zoe24@example.com",phone:"9000000024",item:"laptop",qty:1,price:1100,total:1100},
+  {fname:"nathan",lname:"ramirez",email:"nathan25@example.com",phone:"9000000025",item:"monitor",qty:2,price:280,total:560},
+  {fname:"chloe",lname:"campbell",email:"chloe26@example.com",phone:"9000000026",item:"mouse",qty:3,price:45,total:135},
+  {fname:"dylan",lname:"mitchell",email:"dylan27@example.com",phone:"9000000027",item:"printer",qty:1,price:680,total:680},
+  {fname:"grace",lname:"roberts",email:"grace28@example.com",phone:"9000000028",item:"keyboard",qty:4,price:70,total:280},
+  {fname:"caleb",lname:"carter",email:"caleb29@example.com",phone:"9000000029",item:"speaker",qty:2,price:180,total:360},
+  {fname:"hannah",lname:"phillips",email:"hannah30@example.com",phone:"9000000030",item:"headphones",qty:5,price:110,total:550},
+
+  {fname:"isaac",lname:"evans",email:"isaac31@example.com",phone:"9000000031",item:"laptop",qty:2,price:950,total:1900},
+  {fname:"lily",lname:"edwards",email:"lily32@example.com",phone:"9000000032",item:"phone",qty:1,price:870,total:870},
+  {fname:"jack",lname:"collins",email:"jack33@example.com",phone:"9000000033",item:"tablet",qty:3,price:320,total:960},
+  {fname:"scarlett",lname:"stewart",email:"scarlett34@example.com",phone:"9000000034",item:"monitor",qty:2,price:270,total:540},
+  {fname:"gabriel",lname:"sanchez",email:"gabriel35@example.com",phone:"9000000035",item:"keyboard",qty:4,price:60,total:240},
+  {fname:"victoria",lname:"morris",email:"victoria36@example.com",phone:"9000000036",item:"mouse",qty:5,price:30,total:150},
+  {fname:"owen",lname:"rogers",email:"owen37@example.com",phone:"9000000037",item:"printer",qty:1,price:700,total:700},
+  {fname:"aria",lname:"reed",email:"aria38@example.com",phone:"9000000038",item:"camera",qty:2,price:720,total:1440},
+  {fname:"julian",lname:"cook",email:"julian39@example.com",phone:"9000000039",item:"speaker",qty:3,price:190,total:570},
+  {fname:"layla",lname:"morgan",email:"layla40@example.com",phone:"9000000040",item:"headphones",qty:2,price:130,total:260},
+
+  {fname:"hudson",lname:"bell",email:"hudson41@example.com",phone:"9000000041",item:"laptop",qty:1,price:1050,total:1050},
+  {fname:"zoey",lname:"murphy",email:"zoey42@example.com",phone:"9000000042",item:"phone",qty:2,price:820,total:1640},
+  {fname:"levi",lname:"bailey",email:"levi43@example.com",phone:"9000000043",item:"tablet",qty:3,price:340,total:1020},
+  {fname:"penelope",lname:"rivera",email:"penelope44@example.com",phone:"9000000044",item:"monitor",qty:1,price:290,total:290},
+  {fname:"wyatt",lname:"cooper",email:"wyatt45@example.com",phone:"9000000045",item:"keyboard",qty:4,price:75,total:300},
+  {fname:"riley",lname:"richardson",email:"riley46@example.com",phone:"9000000046",item:"mouse",qty:6,price:25,total:150},
+  {fname:"leo",lname:"cox",email:"leo47@example.com",phone:"9000000047",item:"printer",qty:1,price:720,total:720},
+  {fname:"nora",lname:"howard",email:"nora48@example.com",phone:"9000000048",item:"camera",qty:2,price:680,total:1360},
+  {fname:"ezra",lname:"ward",email:"ezra49@example.com",phone:"9000000049",item:"speaker",qty:3,price:210,total:630},
+  {fname:"violet",lname:"torres",email:"violet50@example.com",phone:"9000000050",item:"headphones",qty:5,price:115,total:575},
+
+  {fname:"asher",lname:"peterson",email:"asher51@example.com",phone:"9000000051",item:"laptop",qty:2,price:990,total:1980},
+  {fname:"stella",lname:"gray",email:"stella52@example.com",phone:"9000000052",item:"phone",qty:1,price:880,total:880},
+  {fname:"mateo",lname:"ramsey",email:"mateo53@example.com",phone:"9000000053",item:"tablet",qty:2,price:360,total:720},
+  {fname:"hazel",lname:"watson",email:"hazel54@example.com",phone:"9000000054",item:"monitor",qty:3,price:260,total:780},
+  {fname:"elijah",lname:"brooks",email:"elijah55@example.com",phone:"9000000055",item:"keyboard",qty:4,price:65,total:260},
+  {fname:"aurora",lname:"kelly",email:"aurora56@example.com",phone:"9000000056",item:"mouse",qty:2,price:40,total:80},
+  {fname:"theo",lname:"sanders",email:"theo57@example.com",phone:"9000000057",item:"printer",qty:1,price:690,total:690},
+  {fname:"savannah",lname:"price",email:"savannah58@example.com",phone:"9000000058",item:"camera",qty:2,price:750,total:1500},
+  {fname:"carter",lname:"bennett",email:"carter59@example.com",phone:"9000000059",item:"speaker",qty:3,price:170,total:510},
+  {fname:"ellie",lname:"wood",email:"ellie60@example.com",phone:"9000000060",item:"headphones",qty:4,price:125,total:500},
+
+  {fname:"roman",lname:"barnes",email:"roman61@example.com",phone:"9000000061",item:"laptop",qty:1,price:1200,total:1200},
+  {fname:"paisley",lname:"ross",email:"paisley62@example.com",phone:"9000000062",item:"phone",qty:2,price:830,total:1660},
+  {fname:"jace",lname:"henderson",email:"jace63@example.com",phone:"9000000063",item:"tablet",qty:3,price:310,total:930},
+  {fname:"clara",lname:"coleman",email:"clara64@example.com",phone:"9000000064",item:"monitor",qty:1,price:300,total:300},
+  {fname:"adam",lname:"jenkins",email:"adam65@example.com",phone:"9000000065",item:"keyboard",qty:5,price:55,total:275},
+  {fname:"skylar",lname:"perry",email:"skylar66@example.com",phone:"9000000066",item:"mouse",qty:4,price:35,total:140},
+  {fname:"ian",lname:"powell",email:"ian67@example.com",phone:"9000000067",item:"printer",qty:1,price:710,total:710},
+  {fname:"lucy",lname:"long",email:"lucy68@example.com",phone:"9000000068",item:"camera",qty:2,price:690,total:1380},
+  {fname:"carson",lname:"patterson",email:"carson69@example.com",phone:"9000000069",item:"speaker",qty:3,price:160,total:480},
+  {fname:"maya",lname:"hughes",email:"maya70@example.com",phone:"9000000070",item:"headphones",qty:2,price:140,total:280},
+
+  {fname:"xavier",lname:"flores",email:"xavier71@example.com",phone:"9000000071",item:"laptop",qty:2,price:980,total:1960},
+  {fname:"ruby",lname:"washington",email:"ruby72@example.com",phone:"9000000072",item:"phone",qty:1,price:910,total:910},
+  {fname:"declan",lname:"butler",email:"declan73@example.com",phone:"9000000073",item:"tablet",qty:2,price:350,total:700},
+  {fname:"ivy",lname:"simmons",email:"ivy74@example.com",phone:"9000000074",item:"monitor",qty:3,price:240,total:720},
+  {fname:"miles",lname:"foster",email:"miles75@example.com",phone:"9000000075",item:"keyboard",qty:4,price:70,total:280},
+  {fname:"elena",lname:"gonzales",email:"elena76@example.com",phone:"9000000076",item:"mouse",qty:5,price:28,total:140},
+  {fname:"nolan",lname:"bryant",email:"nolan77@example.com",phone:"9000000077",item:"printer",qty:1,price:730,total:730},
+  {fname:"sadie",lname:"alexander",email:"sadie78@example.com",phone:"9000000078",item:"camera",qty:2,price:760,total:1520},
+  {fname:"blake",lname:"russell",email:"blake79@example.com",phone:"9000000079",item:"speaker",qty:3,price:180,total:540},
+  {fname:"athena",lname:"griffin",email:"athena80@example.com",phone:"9000000080",item:"headphones",qty:4,price:120,total:480},
+
+  {fname:"ryder",lname:"diaz",email:"ryder81@example.com",phone:"9000000081",item:"laptop",qty:1,price:1150,total:1150},
+  {fname:"naomi",lname:"hayes",email:"naomi82@example.com",phone:"9000000082",item:"phone",qty:2,price:840,total:1680},
+  {fname:"brody",lname:"myers",email:"brody83@example.com",phone:"9000000083",item:"tablet",qty:3,price:330,total:990},
+  {fname:"luna",lname:"ford",email:"luna84@example.com",phone:"9000000084",item:"monitor",qty:1,price:310,total:310},
+  {fname:"colton",lname:"hamilton",email:"colton85@example.com",phone:"9000000085",item:"keyboard",qty:5,price:58,total:290},
+  {fname:"bella",lname:"graham",email:"bella86@example.com",phone:"9000000086",item:"mouse",qty:4,price:38,total:152},
+  {fname:"axel",lname:"sullivan",email:"axel87@example.com",phone:"9000000087",item:"printer",qty:1,price:750,total:750},
+  {fname:"jade",lname:"wallace",email:"jade88@example.com",phone:"9000000088",item:"camera",qty:2,price:780,total:1560},
+  {fname:"kingston",lname:"woods",email:"kingston89@example.com",phone:"9000000089",item:"speaker",qty:3,price:200,total:600},
+  {fname:"willow",lname:"cole",email:"willow90@example.com",phone:"9000000090",item:"headphones",qty:2,price:150,total:300},
+
+  {fname:"jordan",lname:"west",email:"jordan91@example.com",phone:"9000000091",item:"laptop",qty:2,price:1020,total:2040},
+  {fname:"melanie",lname:"jordan",email:"melanie92@example.com",phone:"9000000092",item:"phone",qty:1,price:890,total:890},
+  {fname:"cameron",lname:"owens",email:"cameron93@example.com",phone:"9000000093",item:"tablet",qty:2,price:370,total:740},
+  {fname:"valeria",lname:"reynolds",email:"valeria94@example.com",phone:"9000000094",item:"monitor",qty:3,price:260,total:780},
+  {fname:"david",lname:"fisher",email:"david95@example.com",phone:"9000000095",item:"keyboard",qty:4,price:75,total:300},
+  {fname:"madison",lname:"ellis",email:"madison96@example.com",phone:"9000000096",item:"mouse",qty:5,price:32,total:160},
+  {fname:"angel",lname:"harrison",email:"angel97@example.com",phone:"9000000097",item:"printer",qty:1,price:740,total:740},
+  {fname:"sarah",lname:"gibson",email:"sarah98@example.com",phone:"9000000098",item:"camera",qty:2,price:800,total:1600},
+  {fname:"joshua",lname:"mcdonald",email:"joshua99@example.com",phone:"9000000099",item:"speaker",qty:3,price:210,total:630},
+  {fname:"alice",lname:"miller",email:"alice100@example.com",phone:"9000000100",item:"headphones",qty:4,price:140,total:560}
+];
+
+data.forEach((row, index) => {
+  row.id = index + 1;
+});
+let editIndex = null;
+let currentSort = null;
+let sortDirection = 1;
+let currentPage = 1;
+let rowsPerPage = Number(document.getElementById("pageSize").value);
+let filteredData = [...data];
+const columns = [
+  { label: "ID", key: "id" ,searchable:false,sortable:false},
+  { label: "First Name", key: "fname",searchable:true ,sortable:true},
+  { label: "Last Name", key: "lname" ,searchable:true,sortable:true},
+  { label: "Email", key: "email" ,searchable:true,sortable:true},
+  { label: "Phone", key: "phone" ,searchable:true,sortable:true},
+  { label: "Item", key: "item" ,searchable:true,sortable:true},
+  { label: "Qty", key: "qty" ,searchable:true,sortable:true},
+  { label: "Price", key: "price" ,searchable:true,sortable:true},
+  { label: "Total", key: "total" ,searchable:true,sortable:true},
+  { label: "Action", key: "action" ,searchable:false,sortable:false}
+];
+
+function tableheader(){
+  const head = document.getElementById("tableHead");
+  head.innerHTML = "";
+  let labelRow = "<tr>";
+  let searchRow = "<tr>";
+    
+  columns.forEach(col => {
+    if(col.sortable){
+      labelRow += `
+        <th style="cursor:pointer" onclick="sortTable('${col.key}')">${col.label}<i class="bi bi-arrow-down-up ms-2"></i>
+        </th>`;
+        
+    } else {
+      labelRow += `<th>${col.label}</th>`;
+    }
+    
+    if(col.searchable){
+      searchRow += `
+        <th>
+          <input type="text" class="form-control column-search-auto column-search" data-key="${col.key}" placeholder="Search...">
+        </th>`;
+    } else {
+      searchRow += `<th></th>`;
+    }
+
+  });
+
+  labelRow += "</tr>";
+  searchRow += "</tr>";
+
+  head.innerHTML = labelRow + searchRow;
+}
+tableheader();
+table();
+
+document.getElementById("addRowBtn").onclick = function () {
+  const form = document.getElementById("itemform");
+  form.reset();                         
+  form.classList.remove("was-validated");
+  editIndex = null;
+  document.getElementById("modal").classList.add("show");
+};
+
+document.getElementById("cancelModal").onclick = function () {
+  document.getElementById("modal").classList.remove("show");
+};
+document.getElementById("modalCloseBtn").onclick = function() {
+  document.getElementById("modal").classList.remove("show");
+};
+document.addEventListener("input",async function(e){
+  if(!e.target.classList.contains("column-search")) return;
+  const inputs = document.querySelectorAll(".column-search");
+  filteredData = [...data];
+  await delay(1000);
+  inputs.forEach(input => {
+    const key = input.dataset.key;
+    const val = input.value.trim().toLowerCase();
+
+    if(val){
+      filteredData = filteredData.filter(row =>
+        row[key]?.toString().toLowerCase().includes(val)
+      );
+    }
+  });
+
+  currentPage = 1;
+  table(filteredData);
+});
+
+function table(list = data){
+  const body = document.getElementById("tableBody");
+  const empty = document.getElementById("emptyMsg");
+  const totalRows = list.length;
+  const totalPages = Math.ceil(totalRows / rowsPerPage);
+  
+    if(currentPage > totalPages) currentPage = totalPages || 1;
+    const start = (currentPage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+
+    const pageData = list.slice(start, end);
+    const info = document.getElementById("dataInfo");
+
+    if(totalRows === 0){
+      info.innerText = "Showing 0 entries";
+    }else{
+      const startEntry = start + 1;
+      const endEntry = Math.min(end, totalRows);
+      info.innerText = `Showing ${startEntry} to ${endEntry} of ${totalRows} entries`;
+    }
+
+  body.innerHTML = "";
+  pageData.forEach((row,index)=>{
+    let rowHTML = "<tr>";
+    columns.forEach(col => {
+      if(col.key === "id"){
+        rowHTML += `<td>${row.id}</td>`;
+      }
+      else if(col.key === "action"){
+        rowHTML += `
+          <td class="align-middle">
+            <div class="d-flex justify-content-center gap-2">
+              <button class="btn btn-sm btn-warning" onclick="editRow(${index})">Edit</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteRow(${index})">Delete</button>
+            </div>
+          </td>
+        `;
+      }
+      else{
+        rowHTML += `<td>${row[col.key] || ""}</td>`;
+      }
+    });
+    rowHTML += "</tr>";
+    body.innerHTML += rowHTML;
+  });
+  empty.style.display = list.length ? "none" : "block";
+  renderPagination(totalPages);
+}
+
+function sortTable(key){
+  const col = columns.find(c => c.key === key);
+  if(!col || !col.sortable) return;
+  if(currentSort === key){
+    sortDirection *= -1;  
+  } else {
+    currentSort = key;
+    sortDirection = 1;
+  }
+  filteredData.sort((a,b)=>{
+    let valA = a[key];
+    let valB = b[key];
+    if(!isNaN(valA) && !isNaN(valB)){
+      return (valA - valB) * sortDirection;
+    }
+    valA = valA.toString().toLowerCase();
+    valB = valB.toString().toLowerCase();
+    if(valA < valB) return -1 * sortDirection;
+    if(valA > valB) return 1 * sortDirection;
+    return 0;
+  });
+  table(filteredData);
+}
+
+document.getElementById("confirmAddRows").onclick = function(){
+  const form = document.getElementById("itemform");
+  if(!form.checkValidity()){
+    form.classList.add("was-validated");
+    return;
+  }
+  let newId = data.length > 0
+    ? Math.max(...data.map(r => r.id)) + 1
+    : 1;  
+  const quantity = Number(qty.value) || "0";
+  const rs = Number(price.value) || 0;
+  const row = {
+    id: newId,
+    fname: fname.value.trim(),
+    lname: lname.value.trim(),
+    email: email.value.trim(),
+    phone: phone.value.trim(),
+    item: item.value.trim(),
+    qty: quantity,
+    price: rs,
+    total:  (quantity * rs).toFixed(2)
+  };
+
+  if(editIndex !== null){
+    row.id = data[editIndex].id;
+    data[editIndex] = row;
+    editIndex = null;
+  }else{
+    data.push(row);
+  }
+  form.reset();
+  form.classList.remove("was-validated");
+  document.getElementById("modal").classList.remove("show");
+
+  table();
+};
+
+function editRow(index){
+  const row = data[index];
+  fname.value = row.fname;
+  lname.value = row.lname;
+  email.value = row.email;
+  phone.value = row.phone;
+  item.value = row.item;
+  qty.value = row.qty;
+  price.value = row.price;
+  editIndex = index;
+  document.getElementById("modal").classList.add("show");
+}
+function deleteRow(index){
+  if(confirm("Delete this row?")){
+    data.splice(index,1);
+    table();
+  }
+}
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+// let searchVersion = 0;
+// // document.getElementById("search").addEventListener("input",async function () {
+  
+// //   const currentVersion = ++searchVersion;
+// //   const val = this.value.trim().toLowerCase();
+// //   await delay(1000);
+// //   if (currentVersion !== searchVersion) return; 
+// //   if (!val) {
+// //     table();
+// //     return;
+// //   }
+// //   const searchableKeys = columns
+// //     .filter(col => col.searchable)
+// //     .map(col => col.key);
+// //   const filtered = data.filter(row =>
+// //     searchableKeys.some(key =>
+// //       row[key]?.toString().toLowerCase().includes(val)
+// //     )
+// //   );
+// //   table(filtered);
+// // });
+
+function renderPagination(totalPages){
+  const pagination = document.getElementById("pagination");
+  pagination.innerHTML = "";
+  if(totalPages <= 1) return;
+  const maxVisible = 3; 
+  function createPageItem(label, page, disabled = false, active = false){
+    const li = document.createElement("li");
+    li.className = `page-item ${disabled ? "disabled" : ""} ${active ? "active" : ""}`;
+    li.innerHTML = `<a class="page-link" href="#">${label}</a>`;
+    if(!disabled){
+      li.addEventListener("click", function(e){
+        e.preventDefault();
+        currentPage = page;
+        table(filteredData);
+      });
+    }
+    pagination.appendChild(li);
+  }
+  createPageItem("<<", 1, currentPage === 1);
+  let startPage = Math.max(1, currentPage - 1);
+  let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+  if(startPage > 1){
+    createPageItem(1, 1);
+    if(startPage > 2){
+      createPageItem("...", null, true);
+    }
+  }
+  for(let i = startPage; i <= endPage; i++){
+    createPageItem(i, i, false, i === currentPage);
+  }
+  if(endPage < totalPages){
+    if(endPage < totalPages - 1){
+      createPageItem("...", null, true);
+    }
+    createPageItem(totalPages, totalPages);
+  }
+  createPageItem(">>", totalPages, currentPage === totalPages);
+}
+document.getElementById("pageSize").addEventListener("change", function(){
+  rowsPerPage = Number(this.value);
+  currentPage = 1;
+  table(filteredData);
+});
+
+// ===== Clear =====
+document.getElementById("clearBtn").onclick = function(){
+  if(confirm("Clear all data?")){
+    data = [];
+    table();
+  }
+};
+document.getElementById("submitBtn").onclick = function () {
+    if (!data.length) {
+      alert("Add at least one row");
+      return;
+    }
+
+    localStorage.setItem("tableData", JSON.stringify(data));
+    alert("Saved Successfully");
+    table();
+  };
+  
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Table Rows</title>
+<link rel="stylesheet" href="shared.css">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+  <div id="pageLoader" class="page-loader hide">
+  <div class="loader-ring" aria-hidden="true"></div>
+</div>
+
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" id="menuBtn" type="button">=</button>
+    <a href="page.html" class="brand-link">
+      <span class="brand-name">Website</span>
+    </a>
+  </div>
+
+  <div class="topbar-right">
+    <span class="welcome-note">
+      Welcome, <strong id="userName"></strong>
+    </span>
+    <button id="logoutBtn" class="logout-btn" type="button">Logout</button>
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <a href="page.html" class="sidebar-brand">
+      <span class="brand-name">Menu</span>
+    </a>
+    <button class="close-btn" id="closeBtn" type="button">X</button>
+  </div>
+
+  <a href="table.html" class="sidebar-link active">Dashboard</a>
+  <a href="#" class="sidebar-link">Profile</a>
+  <a href="#" class="sidebar-link">Settings</a>
+  <a href="#" class="sidebar-link">Table Rows</a>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<main class="main-content">
+  <section class="card" style="margin-top:16px;">
+    <h2>Table Rows</h2><br>
+<div>
+    <div class="actions">
+      <button id="addRowBtn" class="btn btn-add" type="button">+ Add Row</button>
+    </div>
+<div class="search-box mb-3">
+      <input type="text" id="searchInput" class="form-control" placeholder="Search by item name...">
+</div>
+</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Id</th>
+            <th>First Name</th>
+            <th>Last Name</th>
+            <th>Email</th>
+            <th>Phone no.</th>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+   
+
+    <center><div id="emptyMsg" class="empty-msg">No rows yet.</div></center>
+     <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px;">
+      <button id="submitBtn" class="btn btn-add" type="button" >Submit</button>
+      <button id="clearBtn" class="btn btn-secondary" type="button ">Clear</button>
+    </div>
+    
+  </section>
+
+<div id="modal" class="modal ">
+  <div class="modal-content">
+    <h3>Add Row</h3>
+    
+    <div id="duplicateError" class="alert alert-danger d-none"></div>
+
+    <form id="itemform" class="needs-validation">
+     
+      <div class="mb-3">
+        <label class="form-label">Item :</label>
+        <input type="text" id="item" class="form-control" required>
+        <div class="invalid-feedback">
+          Item name is required.
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Discription : </label>
+        <textarea id="disc" class="form-control"></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Quantity :</label>
+        <input type="number" id="qty" class="form-control">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Price :</label>
+        <input type="number" id="price" class="form-control" required min="0" step="0.01">
+        <div class="invalid-feedback">
+          Price must be 0 or more.
+        </div>
+      </div>
+      
+
+      <div class="text-end">
+        <button type="button" id="confirmAddRows" class="btn btn-success">Save</button>
+        <button type="button" id="cancelModal" class="btn btn-secondary">Cancel</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+</div>
+
+<script>
+
+  // ===== LOGIN CHECK =====
+  const user = JSON.parse(localStorage.getItem("loggedInUser"));
+  if (!user) window.location.href = "login.html";
+  document.getElementById("userName").innerText = user.name || "User";
+
+  // ===== ELEMENTS =====
+  const sidebar = document.getElementById("sidebar");
+  const overlay = document.getElementById("sidebarOverlay");
+  const menuBtn = document.getElementById("menuBtn");
+  const closeBtn = document.getElementById("closeBtn");
+  const tableBody = document.getElementById("tableBody");
+  const emptyMsg = document.getElementById("emptyMsg");
+  const addRowBtn = document.getElementById("addRowBtn");
+  const submitBtn = document.getElementById("submitBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+
+  const rowModal = document.getElementById("modal");
+  const confirmAdd = document.getElementById("confirmAddRows");
+  const cancelModal = document.getElementById("cancelModal");
+
+  const itemInput = document.getElementById("item");
+  const qtyInput = document.getElementById("qty");
+  const priceInput = document.getElementById("price");
+  const discription = document.getElementById("disc");
+
+  const form = document.getElementById("itemform");
+  const duplicateError = document.getElementById("duplicateError");
+
+  // ===== DATA MODEL =====
+  let tableData = [];
+  let editingRow = null;
+
+  emptyMsg.style.display = "block";
+
+  // ===== SIDEBAR =====
+  menuBtn.onclick = () => {
+    sidebar.classList.toggle("show");
+    overlay.classList.toggle("show");
+  };
+
+  closeBtn.onclick = overlay.onclick = () => {
+    sidebar.classList.remove("show");
+    overlay.classList.remove("show");
+  };
+
+  // ===== RENDER TABLE =====
+  function table() {
+    tableBody.innerHTML = "";
+
+    tableData.forEach((row, index) => {
+      const tr = document.createElement("tr");
+
+      tr.innerHTML = `
+        <td>${index + 1}</td>
+        <td>${row.item}</td>
+        <td>${row.description}</td>
+        <td>${row.qty}</td>
+        <td>${row.price}</td>
+        <td>${row.total}</td>
+        <td>
+          <button class="btn btn-sm btn-warning" onclick="editRow(${index})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteRow(${index})">Delete</button>
+        </td>
+      `;
+
+      tableBody.appendChild(tr);
+    });
+
+    emptyMsg.style.display = tableData.length ? "none" : "block";
+  }
+
+  // ===== ADD ROW BUTTON =====
+  addRowBtn.onclick = function () {
+    form.reset();
+    form.classList.remove("was-validated");
+    duplicateError.classList.add("d-none");
+    editingRow = null;
+    rowModal.classList.add("show");
+  };
+
+  cancelModal.onclick = function () {
+    form.classList.remove("was-validated");
+    rowModal.classList.remove("show");
+  };
+
+  // ===== SAVE (ADD / EDIT) =====
+  confirmAdd.onclick = function () {
+
+    duplicateError.classList.add("d-none");
+
+    if (!form.checkValidity()) {
+      form.classList.add("was-validated");
+      return;
+    }
+
+    const item = itemInput.value.trim().toLowerCase();
+    const qty = Number(qtyInput.value) || 0;
+    const price = Number(priceInput.value);
+    const desc = discription.value || "-";
+
+    // Duplicate check
+    const duplicate = tableData.find((row, index) =>
+      row.item === item && index !== editingRow
+    );
+
+    if (duplicate) {
+      duplicateError.innerText = `Item "${item}" already exists!`;
+      duplicateError.classList.remove("d-none");
+      return;
+    }
+
+    const total = (qty * price).toFixed(2);
+
+    if (editingRow !== null) {
+      tableData[editingRow] = {
+        item,
+      
+        qty,
+        price,
+        total
+      };
+    } else {
+      tableData.push({
+        item,
+        
+        qty,
+        price,
+        total
+      });
+    }
+
+    editingRow = null;
+    table();
+    rowModal.classList.remove("show");
+    form.reset();
+    form.classList.remove("was-validated");
+  };
+
+  // ===== EDIT =====
+  function editRow(index) {
+    const row = tableData[index];
+
+    itemInput.value = row.item;
+    qtyInput.value = row.qty;
+    priceInput.value = row.price;
+
+    editingRow = index;
+    rowModal.classList.add("show");
+  }
+
+  // ===== DELETE =====
+  function deleteRow(index) {
+    if (confirm("Delete this row?")) {
+      tableData.splice(index, 1);
+      table();
+    }
+  }
+
+  // ===== SUBMIT =====
+  submitBtn.onclick = function () {
+    if (!tableData.length) {
+      alert("Add at least one row");
+      return;
+    }
+
+    localStorage.setItem("tableData", JSON.stringify(tableData));
+    alert("Saved Successfully");
+  };
+
+  // ===== CLEAR =====
+  clearBtn.onclick = function () {
+    if (confirm("Clear all rows?")) {
+      tableData = [];
+     table();
+    }
+  };
+
+  // ===== LOGOUT =====
+  const pageLoader = document.getElementById("pageLoader");
+
+  function showLoader() {
+    pageLoader.classList.remove("hide");
+  }
+
+  logoutBtn.addEventListener("click", function() {
+    showLoader();
+    logoutBtn.disabled = true;
+    localStorage.removeItem("loggedInUser");
+
+    setTimeout(function() {
+      window.location.href = "login.html";
+    }, 2000);
+  });
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

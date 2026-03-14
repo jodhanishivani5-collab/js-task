@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <title>Wizard Form</title>
+  <style>
+    body {font-family: Arial, sans-serif;background: #f4f7fb;display: flex;justify-content: center;align-items: center;min-height: 100vh;}
+    .container { width: 90%;max-width:800px; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display:flex; gap:40px; }
+    h3 { text-align: center; margin-bottom: 20px;}
+    .step {display: none;}
+    .step.active {display: block;}
+    input,select { width: 100%;padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
+    .error-text { color: rgb(233, 8, 8); font-size: 12px; height: 30px;}
+    .btn-group { text-align: center; margin-top: 15px;}
+    button { padding: 8px 15px; border: none; border-radius: 5px; background: #4CAF50; color: white; cursor: pointer; margin: 5px;}
+    button:hover { background: #45a049;}
+    button.back { background: #888; }
+    button.back:hover {background: #666;}
+    @media (max-width: 768px) {
+        body {padding: 10px;align-items: flex-start;}
+        .container {flex-direction: column;gap: 20px;padding: 20px;}
+        .progress-container { width: 100%; flex-direction: row;justify-content: space-between; }
+        .progress-step { width: 100%;height: 60px; padding-left: 10px; font-size: 14px;}
+        .progress-step::after {display: none; }
+        .step-number {width: 35px; height: 35px;margin-right: 8px;font-size: 14px; }
+    }
+    .progress-container {width: 250px;flex:0 0 250px;display: flex;flex-direction: column;gap: 20px;}
+    form{flex:1;}
+    .progress-step {width:170px; position: relative; display: flex; align-items: center; height: 72px; background: #ccc; color: white;font-weight: bold;padding-left: 20px;cursor: pointer; transition: 1.3s;}
+    .progress-step::after {content:"";position: absolute;right: -25px;top: 0;border-top: 36px solid transparent;border-bottom: 36px solid transparent;border-left: 25px solid #ccc;display: flex;align-items: center;justify-content: center;font-weight: bold;transition:1.3s;}
+    .step-number {width: 50px;height: 50px;border-radius: 50%;background: rgba(255,255,255,0.3);display: flex;align-items: center;justify-content: center;margin-right: 15px;font-weight: bold;}
+    .progress-step.active {background: #2064d0;}
+    .progress-step.active::after {border-left-color: #2064d0;}
+    .progress-step.completed {background: #4CAF50;}
+    .progress-step.completed::after {border-left-color: #4CAF50;}
+    .progress-step.completed .step-number {background: white;color: #4CAF50;}
+    .progress-step.completed .step-number::before {content: "✓";font-weight: bold;}
+  </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="progress-container"></div>
+        <form id="multiform"></form>
+    </div>
+
+<script>
+
+    const formvalue = [
+        {
+          title:"Personal Details",
+          fields:[
+                {label:"First Name ",type:"text",name:"fname",placeholder:"Enter First Name",required:true},
+                {label:"Last Name ",type:"text",name:"lname",placeholder:"Enter Last Name",required:true},
+                {label:"Email ",type:"email",name:"email",placeholder:"Enter valid Email",required:true,pattern:"^[^ ]+@[^ ]+\\.[a-z]{2,3}$",message:"Enter Valid Email"},
+                {label:"Phone No.",type:"text",name:"pno",placeholder:"Enter Phone Number",required:true,pattern:"^[0-9]{10}$",message:"Enter 10 digit phone Number"},
+                {label:"Gender",type:"select",name:"gender",required:true,options:["","Female","Male"]},
+                {label:"Date Of Birth",type:"date",name:"dob",placeholder:"Select Date of Birth",required:true,min:"2000-01-01",max:"2026-02-27",format:"d-m-Y"}
+            ]
+        },
+        {
+          title:"Address",
+          fields:[
+                {label:"Address",type:"text",name:"address",required:true},
+                {label:"City",type:"text",name:"city",required:true},
+                {label:"State",type:"text",name:"state",required:true},
+                {label:"Pin Code",type:"text",name:"pin",required:true,pattern:"^[0-9]{6}$",message:"Enter 6 digit pin"}
+            ]
+        },
+        {
+          title:"Company Details",
+          fields:[
+                {label:"Company Name",type:"text",name:"cname",required:true},
+                {label:"Company Address",type:"text",name:"caddress",required:true},
+                {label:"Experience[Years]",type:"text",name:"exp",required:true},
+            ]
+        }
+    ];
+    let currentStep = 0;
+    let completedSteps = [];
+    const form = document.getElementById("multiform");
+    let progressContainer = document.querySelector(".progress-container");
+    function generateForm(){
+        form.innerHTML="";
+        progressContainer.innerHTML="";
+        formvalue.forEach((stepData, stepIndex)=>{
+            const progress = document.createElement("div");
+            progress.classList.add("progress-step");
+            if(stepIndex===0) progress.classList.add("active");
+            progress.innerHTML=`<span class="step-number">${stepIndex+1}</span>${stepData.title}`;
+            progress.onclick=()=>goToStep(stepIndex);
+            progressContainer.appendChild(progress);
+
+            const stepDiv=document.createElement("div");
+            stepDiv.classList.add("step");
+            if(stepIndex===0) stepDiv.classList.add("active");
+
+            const heading=document.createElement("h3");
+            heading.innerText=`Step ${stepIndex+1} - ${stepData.title}`;
+            stepDiv.appendChild(heading);
+            stepData.fields.forEach(field=>{
+
+            const label=document.createElement("label");
+            label.innerText=field.label;
+            stepDiv.appendChild(label);
+            let input;
+            if(field.type==="select"){
+                input=document.createElement("select");
+                field.options.forEach(opt=>{
+                const option=document.createElement("option");
+                option.value=opt;
+                option.text=opt || "Select";
+                input.appendChild(option);
+                });
+            }else{
+                input=document.createElement("input");
+                input.type=field.type;
+            }
+
+            input.name=field.name;
+            if(field.required) input.dataset.required=true;
+            if(field.pattern) input.dataset.pattern=field.pattern;
+            if(field.message) input.dataset.message=field.message;
+            if(field.min) input.min = field.min;
+            if(field.max)input.max=field.max;
+            if(field.placeholder)input.placeholder=field.placeholder;
+            stepDiv.appendChild(input);
+            if(field.type === "date"){
+              flatpickr(input, {
+                  minDate: field.min || null,
+                  maxDate: field.max || null,
+                  dateFormat: field.format || "Y-m-d",
+                  clickOpens:true
+              });
+            }
+            const error=document.createElement("div");
+            error.classList.add("error-text");
+            stepDiv.appendChild(error);
+            });
+
+            const btnGroup=document.createElement("div");
+            btnGroup.classList.add("btn-group");
+
+            if(stepIndex>0){
+            const backBtn=document.createElement("button");
+            backBtn.type="button";
+            backBtn.classList.add("back");
+            backBtn.innerText="Back";
+            backBtn.onclick=prevStep;
+            btnGroup.appendChild(backBtn);
+            }
+            const nextBtn=document.createElement("button");
+            nextBtn.type=stepIndex===formvalue.length-1?"submit":"button";
+            nextBtn.innerText=stepIndex===formvalue.length-1?"Submit":"Next";
+            if(stepIndex!==formvalue.length-1)
+            nextBtn.onclick=nextStep;
+            btnGroup.appendChild(nextBtn);
+            stepDiv.appendChild(btnGroup);
+            form.appendChild(stepDiv);
+        });
+        }
+        generateForm();
+
+      function showStep(index) {
+        const steps=document.querySelectorAll(".step");
+        const progress=document.querySelectorAll(".progress-step");
+        steps.forEach(s => s.classList.remove("active"));
+        progress.forEach(p => p.classList.remove("active","completed"));
+        steps[index].classList.add("active");
+        progress[index].classList.add("active");
+        completedSteps.forEach((c,i)=>{
+          if(c) progress[i].classList.add("completed")
+        });
+    }
+    // function updateProgress(index) {
+    //   progressSteps.forEach((step, i) => {
+    //     step.classList.remove("active", "completed");
+    //     if (completedSteps[i]) {
+    //       step.classList.add("completed");
+    //     }
+    //      if (i === index) {
+    //       step.classList.add("active");
+    //     }
+    //   });
+    // }
+    function nextStep() {
+      if (!validateStep(currentStep))return;
+        if(currentStep< formvalue.length-1){
+        currentStep++;
+        showStep(currentStep);
+        }
+    //   else{
+    //     completedSteps[currentStep]=false;
+    //     updateProgress(currentStep);
+    //   }
+    }
+    function prevStep() {
+      if(currentStep>0){
+      currentStep--;
+      showStep(currentStep);
+      }
+    }
+//   progressSteps.forEach((step, index) => {
+//   step.addEventListener("click", function () {
+//     if (index < currentStep) {
+//           currentStep = index;
+//           showStep(currentStep);
+//           return;
+//       }
+//     if (index === currentStep) return;
+//     if(!validateStep()){
+//       completedSteps[currentStep]=false;
+//       updateProgress(currentStep);
+//       return;
+//     }else{
+//       completedSteps[currentStep]=true;
+//     }
+//     let canGo = true;
+//     for (let i = 0; i < index; i++) { 
+//       if (!completedSteps[i]) {
+//         canGo = false;
+//         break;
+//       }
+//     }
+//     if (canGo) {
+//       currentStep = index;
+//       showStep(currentStep);
+//     }
+//   });
+// });
+    function goToStep(index){
+      if(index<currentStep){
+        currentStep=index;
+        showStep(index);
+        return;
+      }
+      for(let i=0;i<index;i++){
+        if(!validateStep(i)){
+            currentStep=i;
+            showStep(i);
+            return;
+        }
+      }
+      currentStep=index;
+        showStep(index);
+    }
+
+    function validateStep(stepIndex) {
+      const steps=document.querySelectorAll(".step");
+      let inputs = steps[stepIndex].querySelectorAll("input, select");
+      let errors = steps[stepIndex].querySelectorAll(".error-text");
+      let valid=true;
+      errors.forEach(error => error.innerText = "");
+      inputs.forEach((input, index) => {
+        const value=input.value.trim();
+        const required=input.dataset.required;
+        const pattern=input.dataset.pattern;
+        const message=input.dataset.message;
+
+        if(required&& value===""){
+            errors[index].innerText="This field is required";
+            valid=false;
+            return;
+        }
+        if(pattern && value!==""){
+            const regex=new RegExp(pattern);
+            if(!regex.test(value)){
+                errors[index].innerText=message ||"invalid field";
+                valid=false;
+            }
+        }
+      });
+      completedSteps[stepIndex] = valid;
+      return valid;
+    }
+    document.getElementById("multiform").addEventListener("submit", function(e){
+      e.preventDefault();
+      if(validateStep(currentStep)){
+        alert("Form Submitted Successfully");
+      }
+    });
+  </script>
+</body>
+</html>
